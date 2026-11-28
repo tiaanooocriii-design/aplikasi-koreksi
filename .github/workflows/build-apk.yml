@@ -1,1 +1,1112 @@
+# Koreksi Latihan - satu file yang menyusun seluruh proyek Android lalu mem-build APK.
+# Simpan file ini di repositori dengan nama: .github/workflows/build-apk.yml
+name: Build APK
 
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Susun file proyek
+        run: |
+          mkdir -p app app/src/main app/src/main/java/com/koreksi/latihan app/src/main/res/drawable app/src/main/res/layout app/src/main/res/mipmap-anydpi-v26 app/src/main/res/values
+          cat > settings.gradle.kts <<'EOF_FILE'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "KoreksiLatihan"
+          include(":app")
+          EOF_FILE
+          cat > build.gradle.kts <<'EOF_FILE'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+          }
+          EOF_FILE
+          cat > gradle.properties <<'EOF_FILE'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF_FILE
+          cat > app/build.gradle.kts <<'EOF_FILE'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.koreksi.latihan"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.koreksi.latihan"
+                  minSdk = 30
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "0.1"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF_FILE
+          cat > app/src/main/AndroidManifest.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".OverlayService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaProjection" />
+              </application>
+          </manifest>
+          EOF_FILE
+          cat > app/src/main/res/values/strings.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Koreksi Latihan</string>
+          </resources>
+          EOF_FILE
+          cat > app/src/main/res/values/colors.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ikon_latar">#1E5AA8</color>
+          </resources>
+          EOF_FILE
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="7"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round"
+                  android:pathData="M36,55 L49,68 L73,42" />
+          </vector>
+          EOF_FILE
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ikon_latar" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF_FILE
+          cat > app/src/main/res/layout/activity_main.xml <<'EOF_FILE'
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:fitsSystemWindows="true">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="20dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Koreksi Latihan"
+                      android:textColor="#1B1B1B"
+                      android:textSize="24sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:text="Jawab soal dulu, lalu ketuk tombol ✓ untuk dikoreksi. Hanya untuk latihan, jangan dipakai saat ulangan, tes resmi, atau lomba."
+                      android:textColor="#555555"
+                      android:textSize="14sp" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="24dp"
+                      android:text="Alamat server (Cloudflare Worker)"
+                      android:textColor="#1B1B1B"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/inputServer"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:hint="https://nama-worker.akun.workers.dev"
+                      android:inputType="textUri"
+                      android:singleLine="true" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp"
+                      android:text="Token aplikasi (APP_TOKEN)"
+                      android:textColor="#1B1B1B"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/inputToken"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:hint="kata sandi yang sama dengan di server"
+                      android:inputType="textPassword"
+                      android:singleLine="true" />
+
+                  <TextView
+                      android:id="@+id/statusIzin"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="20dp"
+                      android:textColor="#555555" />
+
+                  <Button
+                      android:id="@+id/tombolIzin"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="Izinkan tampil di atas aplikasi lain" />
+
+                  <Button
+                      android:id="@+id/tombolMulai"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:text="Mulai koreksi" />
+
+                  <Button
+                      android:id="@+id/tombolHenti"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="Hentikan koreksi" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="28dp"
+                      android:text="Rekap latihan"
+                      android:textColor="#1B1B1B"
+                      android:textSize="18sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/teksRekap"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:textColor="#1B1B1B"
+                      android:textSize="15sp" />
+
+                  <Button
+                      android:id="@+id/tombolReset"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:text="Mulai sesi latihan baru (hapus rekap)" />
+              </LinearLayout>
+          </ScrollView>
+          EOF_FILE
+          cat > app/src/main/java/com/koreksi/latihan/KoreksiClient.kt <<'EOF_FILE'
+          package com.koreksi.latihan
+
+          import org.json.JSONObject
+          import java.io.BufferedReader
+          import java.io.InputStreamReader
+          import java.io.OutputStreamWriter
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          /** Hasil koreksi dari server, mengikuti format JSON di dokumen prosedur. */
+          data class HasilKoreksi(
+              val status: String,
+              val soalHash: String,
+              val jawabanSiswa: String,
+              val jawabanBenar: String,
+              val hasil: String,
+              val keyakinan: String,
+              val ringkas: String,
+              val pembahasan: String,
+              val topik: String,
+              val catatanBaca: String,
+              val error: String = "",
+          )
+
+          object KoreksiClient {
+
+              /** Mengirim gambar (base64 JPEG) ke server. Dipanggil dari thread latar. */
+              fun kirim(alamatServer: String, token: String, gambarBase64: String): HasilKoreksi {
+                  val url = URL(alamatServer.trim().trimEnd('/') + "/")
+                  val koneksi = url.openConnection() as HttpURLConnection
+                  try {
+                      koneksi.requestMethod = "POST"
+                      koneksi.connectTimeout = 20_000
+                      koneksi.readTimeout = 180_000
+                      koneksi.doOutput = true
+                      koneksi.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                      koneksi.setRequestProperty("X-App-Token", token)
+
+                      val isi = JSONObject()
+                          .put("image_base64", gambarBase64)
+                          .put("media_type", "image/jpeg")
+                          .toString()
+                      OutputStreamWriter(koneksi.outputStream, Charsets.UTF_8).use { it.write(isi) }
+
+                      val kode = koneksi.responseCode
+                      val aliran = if (kode in 200..299) koneksi.inputStream else koneksi.errorStream
+                      val teks = aliran?.let { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { r -> r.readText() } } ?: ""
+
+                      if (kode == 401) return gagal("Token aplikasi salah. Cek isian token di aplikasi dan di server.")
+                      if (kode !in 200..299) {
+                          val pesan = try { JSONObject(teks).optString("error") } catch (e: Exception) { "" }
+                          return gagal(if (pesan.isNotBlank()) pesan else "Server membalas kode $kode")
+                      }
+                      return urai(JSONObject(teks))
+                  } catch (e: Exception) {
+                      return gagal("Tidak bisa terhubung ke server: ${e.message ?: e.javaClass.simpleName}")
+                  } finally {
+                      koneksi.disconnect()
+                  }
+              }
+
+              private fun urai(j: JSONObject) = HasilKoreksi(
+                  status = j.optString("status"),
+                  soalHash = j.optString("soal_hash"),
+                  jawabanSiswa = j.optString("jawaban_siswa"),
+                  jawabanBenar = j.optString("jawaban_benar"),
+                  hasil = j.optString("hasil"),
+                  keyakinan = j.optString("keyakinan"),
+                  ringkas = j.optString("ringkas"),
+                  pembahasan = j.optString("pembahasan"),
+                  topik = j.optString("topik"),
+                  catatanBaca = j.optString("catatan_baca"),
+                  error = j.optString("error"),
+              )
+
+              private fun gagal(pesan: String) = HasilKoreksi(
+                  status = "error", soalHash = "", jawabanSiswa = "", jawabanBenar = "", hasil = "",
+                  keyakinan = "", ringkas = "Koreksi gagal", pembahasan = "", topik = "", catatanBaca = "",
+                  error = pesan,
+              )
+          }
+          EOF_FILE
+          cat > app/src/main/java/com/koreksi/latihan/Riwayat.kt <<'EOF_FILE'
+          package com.koreksi.latihan
+
+          import android.content.Context
+          import org.json.JSONObject
+
+          /**
+           * Menyimpan jawaban PERTAMA untuk setiap soal (dikenali dari soal_hash).
+           * Skor dihitung dari jawaban pertama, jadi mengganti jawaban setelah melihat
+           * koreksi tidak mengubah skor.
+           */
+          class Riwayat(context: Context) {
+
+              private val prefs = context.getSharedPreferences("riwayat", Context.MODE_PRIVATE)
+
+              data class Catatan(val pertama: String, val benar: Boolean, val topik: String)
+
+              /** Mengembalikan catatan lama jika soal ini sudah pernah dikoreksi; null jika ini percobaan pertama. */
+              fun catat(hasil: HasilKoreksi): Catatan? {
+                  if (hasil.status != "dikoreksi" || hasil.soalHash.isBlank() || hasil.jawabanBenar.isBlank()) return null
+                  val lama = ambil(hasil.soalHash)
+                  if (lama != null) return lama
+                  val baru = JSONObject()
+                      .put("pertama", hasil.jawabanSiswa)
+                      .put("benar", hasil.hasil == "benar")
+                      .put("topik", hasil.topik)
+                  prefs.edit().putString(hasil.soalHash, baru.toString()).apply()
+                  return null
+              }
+
+              private fun ambil(hash: String): Catatan? {
+                  val teks = prefs.getString(hash, null) ?: return null
+                  return try {
+                      val j = JSONObject(teks)
+                      Catatan(j.optString("pertama"), j.optBoolean("benar"), j.optString("topik"))
+                  } catch (e: Exception) {
+                      null
+                  }
+              }
+
+              fun rekap(): String {
+                  val semua = prefs.all.values.mapNotNull { v ->
+                      try {
+                          val j = JSONObject(v as String)
+                          Catatan(j.optString("pertama"), j.optBoolean("benar"), j.optString("topik"))
+                      } catch (e: Exception) {
+                          null
+                      }
+                  }
+                  if (semua.isEmpty()) return "Belum ada soal yang dikoreksi di sesi ini."
+                  val benar = semua.count { it.benar }
+                  val sb = StringBuilder("Benar di percobaan pertama: $benar dari ${semua.size} soal")
+                  val salahPerTopik = semua.filter { !it.benar && it.topik.isNotBlank() }
+                      .groupingBy { it.topik }.eachCount()
+                      .entries.sortedByDescending { it.value }.take(5)
+                  if (salahPerTopik.isNotEmpty()) {
+                      sb.append("\n\nTopik yang perlu dipelajari lagi:")
+                      salahPerTopik.forEach { sb.append("\n• ${it.key} (${it.value} salah)") }
+                  }
+                  return sb.toString()
+              }
+
+              fun reset() {
+                  prefs.edit().clear().apply()
+              }
+          }
+          EOF_FILE
+          cat > app/src/main/java/com/koreksi/latihan/ScreenCapturer.kt <<'EOF_FILE'
+          package com.koreksi.latihan
+
+          import android.graphics.Bitmap
+          import android.graphics.PixelFormat
+          import android.hardware.display.DisplayManager
+          import android.hardware.display.VirtualDisplay
+          import android.media.Image
+          import android.media.ImageReader
+          import android.media.projection.MediaProjection
+          import android.os.Handler
+          import android.os.HandlerThread
+
+          /**
+           * Mengambil tangkapan layar lewat MediaProjection.
+           * VirtualDisplay dibuat SEKALI per izin (aturan Android 14+), lalu dipakai ulang.
+           */
+          class ScreenCapturer(
+              projection: MediaProjection,
+              private val lebar: Int,
+              private val tinggi: Int,
+              dpi: Int,
+          ) {
+              private val thread = HandlerThread("tangkap-layar").apply { start() }
+              private val handler = Handler(thread.looper)
+              private val reader = ImageReader.newInstance(lebar, tinggi, PixelFormat.RGBA_8888, 2)
+              private val display: VirtualDisplay
+
+              // Hanya diakses dari thread handler
+              private var menunggu: ((Bitmap?) -> Unit)? = null
+              private var waktuMinta = 0L
+              private var bingkaiTerakhir: Bitmap? = null
+
+              init {
+                  reader.setOnImageAvailableListener({ r ->
+                      val gambar = r.acquireLatestImage() ?: return@setOnImageAvailableListener
+                      try {
+                          // Simpan bingkai hanya setelah ada permintaan, supaya tidak boros
+                          if (menunggu != null) {
+                              bingkaiTerakhir?.recycle()
+                              bingkaiTerakhir = keBitmap(gambar)
+                          }
+                      } finally {
+                          gambar.close()
+                      }
+                  }, handler)
+
+                  display = projection.createVirtualDisplay(
+                      "koreksi-latihan", lebar, tinggi, dpi,
+                      DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                      reader.surface, null, handler,
+                  )
+              }
+
+              /**
+               * Panggil SETELAH tombol dan bilah disembunyikan. Menunggu sebentar lalu
+               * mengembalikan bingkai terbaru (tanpa overlay). Callback dipanggil di thread latar.
+               */
+              fun tangkap(selesai: (Bitmap?) -> Unit) {
+                  handler.post {
+                      bingkaiTerakhir?.recycle()
+                      bingkaiTerakhir = null
+                      menunggu = selesai
+                      waktuMinta = System.currentTimeMillis()
+                      periksa()
+                  }
+              }
+
+              private fun periksa() {
+                  val cb = menunggu ?: return
+                  val lewat = System.currentTimeMillis() - waktuMinta
+                  val bingkai = bingkaiTerakhir
+                  when {
+                      lewat >= 450 && bingkai != null -> {
+                          menunggu = null
+                          bingkaiTerakhir = null
+                          cb(bingkai)
+                      }
+                      lewat >= 2000 -> {
+                          menunggu = null
+                          cb(null)
+                      }
+                      else -> handler.postDelayed({ periksa() }, 50)
+                  }
+              }
+
+              private fun keBitmap(gambar: Image): Bitmap {
+                  val plane = gambar.planes[0]
+                  val pixelStride = plane.pixelStride
+                  val rowStride = plane.rowStride
+                  val padding = rowStride - pixelStride * lebar
+                  val lebarBuffer = lebar + padding / pixelStride
+                  val mentah = Bitmap.createBitmap(lebarBuffer, tinggi, Bitmap.Config.ARGB_8888)
+                  mentah.copyPixelsFromBuffer(plane.buffer)
+                  if (lebarBuffer == lebar) return mentah
+                  val potong = Bitmap.createBitmap(mentah, 0, 0, lebar, tinggi)
+                  mentah.recycle()
+                  return potong
+              }
+
+              fun lepas() {
+                  handler.post {
+                      display.release()
+                      reader.close()
+                      bingkaiTerakhir?.recycle()
+                      bingkaiTerakhir = null
+                      thread.quitSafely()
+                  }
+              }
+          }
+          EOF_FILE
+          cat > app/src/main/java/com/koreksi/latihan/OverlayService.kt <<'EOF_FILE'
+          package com.koreksi.latihan
+
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.graphics.Bitmap
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.media.projection.MediaProjection
+          import android.media.projection.MediaProjectionManager
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.util.Base64
+          import android.util.TypedValue
+          import android.view.GestureDetector
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.ViewConfiguration
+          import android.view.WindowManager
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.io.ByteArrayOutputStream
+          import java.util.concurrent.Executors
+          import kotlin.math.abs
+
+          class OverlayService : Service() {
+
+              companion object {
+                  const val EXTRA_KODE = "kode_hasil"
+                  const val EXTRA_DATA = "data_izin"
+                  private const val ID_NOTIF = 19
+                  private const val KANAL = "koreksi"
+                  @Volatile var berjalan = false
+              }
+
+              private enum class Keadaan { TERSEMBUNYI, RINGKAS, LENGKAP }
+
+              private lateinit var wm: WindowManager
+              private val utama = Handler(Looper.getMainLooper())
+              private val latar = Executors.newSingleThreadExecutor()
+
+              private var projection: MediaProjection? = null
+              private var capturer: ScreenCapturer? = null
+              private lateinit var riwayat: Riwayat
+
+              private var tombol: TextView? = null
+              private lateinit var paramTombol: WindowManager.LayoutParams
+              private var bilah: LinearLayout? = null
+              private lateinit var teksRingkas: TextView
+              private lateinit var gulirPembahasan: ScrollView
+              private lateinit var teksPembahasan: TextView
+              private lateinit var pegangan: View
+
+              private var keadaan = Keadaan.RINGKAS
+              private var sibuk = false
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onCreate() {
+                  super.onCreate()
+                  wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                  riwayat = Riwayat(this)
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (projection != null) return START_NOT_STICKY
+
+                  val kode = intent?.getIntExtra(EXTRA_KODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
+                  val data: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+                      intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+                  } else {
+                      @Suppress("DEPRECATION")
+                      intent?.getParcelableExtra(EXTRA_DATA)
+                  }
+                  if (kode != Activity.RESULT_OK || data == null) {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+
+                  // Android 14+: startForeground harus sebelum getMediaProjection
+                  startForeground(ID_NOTIF, buatNotifikasi(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+
+                  val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                  val proj = mpm.getMediaProjection(kode, data)
+                  if (proj == null) {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  proj.registerCallback(object : MediaProjection.Callback() {
+                      override fun onStop() {
+                          utama.post { stopSelf() }
+                      }
+                  }, utama)
+                  projection = proj
+
+                  val batas = wm.currentWindowMetrics.bounds
+                  capturer = ScreenCapturer(proj, batas.width(), batas.height(), resources.displayMetrics.densityDpi)
+
+                  pasangBilah()
+                  pasangTombol()
+                  tampilkan(Keadaan.RINGKAS, "Jawab soal dulu, lalu ketuk tombol ✓", "", Color.parseColor("#455A64"))
+                  berjalan = true
+                  return START_NOT_STICKY
+              }
+
+              override fun onDestroy() {
+                  berjalan = false
+                  tombol?.let { runCatching { wm.removeView(it) } }
+                  bilah?.let { runCatching { wm.removeView(it) } }
+                  capturer?.lepas()
+                  projection?.stop()
+                  latar.shutdown()
+                  super.onDestroy()
+              }
+
+              // ------------------------------------------------------------ notifikasi
+
+              private fun buatNotifikasi(): Notification {
+                  val nm = getSystemService(NotificationManager::class.java)
+                  nm.createNotificationChannel(
+                      NotificationChannel(KANAL, "Koreksi latihan", NotificationManager.IMPORTANCE_LOW)
+                  )
+                  val buka = PendingIntent.getActivity(
+                      this, 0, Intent(this, MainActivity::class.java),
+                      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                  )
+                  return Notification.Builder(this, KANAL)
+                      .setSmallIcon(android.R.drawable.ic_menu_edit)
+                      .setContentTitle("Koreksi Latihan aktif")
+                      .setContentText("Ketuk ✓ setelah menjawab soal. Ketuk di sini untuk rekap atau berhenti.")
+                      .setContentIntent(buka)
+                      .setOngoing(true)
+                      .build()
+              }
+
+              // ------------------------------------------------------------ tombol melayang
+
+              private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun pasangTombol() {
+                  val ukuran = dp(56f)
+                  val t = TextView(this).apply {
+                      text = "✓"
+                      textSize = 26f
+                      setTextColor(Color.WHITE)
+                      gravity = Gravity.CENTER
+                      typeface = Typeface.DEFAULT_BOLD
+                      background = GradientDrawable().apply {
+                          shape = GradientDrawable.OVAL
+                          setColor(Color.parseColor("#1E5AA8"))
+                      }
+                      elevation = dp(6f).toFloat()
+                  }
+                  paramTombol = WindowManager.LayoutParams(
+                      ukuran, ukuran,
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                      PixelFormat.TRANSLUCENT,
+                  ).apply {
+                      gravity = Gravity.TOP or Gravity.START
+                      x = resources.displayMetrics.widthPixels - ukuran - dp(12f)
+                      y = resources.displayMetrics.heightPixels / 2
+                  }
+
+                  val slop = ViewConfiguration.get(this).scaledTouchSlop
+                  var awalX = 0; var awalY = 0; var sentuhX = 0f; var sentuhY = 0f
+                  var geser = false
+                  var tekanLama = false
+                  val pemicuLama = Runnable {
+                      tekanLama = true
+                      startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                  }
+
+                  t.setOnTouchListener { _, e ->
+                      when (e.action) {
+                          MotionEvent.ACTION_DOWN -> {
+                              awalX = paramTombol.x; awalY = paramTombol.y
+                              sentuhX = e.rawX; sentuhY = e.rawY
+                              geser = false; tekanLama = false
+                              utama.postDelayed(pemicuLama, 700)
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              val dx = e.rawX - sentuhX; val dy = e.rawY - sentuhY
+                              if (!geser && (abs(dx) > slop || abs(dy) > slop)) {
+                                  geser = true
+                                  utama.removeCallbacks(pemicuLama)
+                              }
+                              if (geser) {
+                                  paramTombol.x = awalX + dx.toInt()
+                                  paramTombol.y = awalY + dy.toInt()
+                                  wm.updateViewLayout(t, paramTombol)
+                              }
+                          }
+                          MotionEvent.ACTION_UP -> {
+                              utama.removeCallbacks(pemicuLama)
+                              if (!geser && !tekanLama) mulaiKoreksi()
+                          }
+                          MotionEvent.ACTION_CANCEL -> utama.removeCallbacks(pemicuLama)
+                      }
+                      true
+                  }
+                  wm.addView(t, paramTombol)
+                  tombol = t
+              }
+
+              // ------------------------------------------------------------ bilah atas
+
+              @SuppressLint("ClickableViewAccessibility")
+              private fun pasangBilah() {
+                  val b = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(16f), dp(10f), dp(16f), dp(6f))
+                  }
+                  teksRingkas = TextView(this).apply {
+                      textSize = 16f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
+                  }
+                  teksPembahasan = TextView(this).apply {
+                      textSize = 14f
+                      setTextColor(Color.WHITE)
+                      setLineSpacing(0f, 1.15f)
+                  }
+                  gulirPembahasan = object : ScrollView(this) {
+                      override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                          val maks = (resources.displayMetrics.heightPixels * 0.4f).toInt()
+                          super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(maks, View.MeasureSpec.AT_MOST))
+                      }
+                  }.apply {
+                      addView(teksPembahasan)
+                      setPadding(0, dp(8f), 0, 0)
+                  }
+                  pegangan = View(this).apply {
+                      background = GradientDrawable().apply {
+                          cornerRadius = dp(3f).toFloat()
+                          setColor(Color.argb(170, 255, 255, 255))
+                      }
+                  }
+                  b.addView(teksRingkas)
+                  b.addView(gulirPembahasan)
+                  b.addView(pegangan, LinearLayout.LayoutParams(dp(48f), dp(5f)).apply {
+                      gravity = Gravity.CENTER_HORIZONTAL
+                      topMargin = dp(8f)
+                  })
+
+                  val param = WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.MATCH_PARENT,
+                      WindowManager.LayoutParams.WRAP_CONTENT,
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                      PixelFormat.TRANSLUCENT,
+                  ).apply {
+                      gravity = Gravity.TOP
+                      y = tinggiStatusBar()
+                  }
+
+                  // Usap ke bawah = buka pembahasan, usap ke atas = sembunyikan, ketuk = tampilkan ringkas
+                  val detektor = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+                      override fun onDown(e: MotionEvent) = true
+                      override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                          if (abs(vy) < abs(vx)) return false
+                          if (vy > 0) {
+                              when (keadaan) {
+                                  Keadaan.TERSEMBUNYI -> ubahKeadaan(Keadaan.RINGKAS)
+                                  Keadaan.RINGKAS -> if (teksPembahasan.text.isNotBlank()) ubahKeadaan(Keadaan.LENGKAP)
+                                  Keadaan.LENGKAP -> Unit
+                              }
+                          } else {
+                              when (keadaan) {
+                                  Keadaan.LENGKAP -> ubahKeadaan(Keadaan.RINGKAS)
+                                  else -> ubahKeadaan(Keadaan.TERSEMBUNYI)
+                              }
+                          }
+                          return true
+                      }
+                      override fun onSingleTapUp(e: MotionEvent): Boolean {
+                          if (keadaan == Keadaan.TERSEMBUNYI) ubahKeadaan(Keadaan.RINGKAS)
+                          return true
+                      }
+                  })
+                  b.setOnTouchListener { _, e -> detektor.onTouchEvent(e) }
+                  gulirPembahasan.setOnTouchListener { _, e ->
+                      detektor.onTouchEvent(e)
+                      false
+                  }
+
+                  wm.addView(b, param)
+                  bilah = b
+              }
+
+              private fun tinggiStatusBar(): Int {
+                  val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+                  return if (id > 0) resources.getDimensionPixelSize(id) else dp(24f)
+              }
+
+              private fun tampilkan(k: Keadaan, ringkas: String, pembahasan: String, warna: Int) {
+                  teksRingkas.text = ringkas
+                  teksPembahasan.text = pembahasan
+                  bilah?.background = GradientDrawable().apply {
+                      cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(14f).toFloat(), dp(14f).toFloat(), dp(14f).toFloat(), dp(14f).toFloat())
+                      setColor(warna)
+                  }
+                  ubahKeadaan(k)
+              }
+
+              private fun ubahKeadaan(k: Keadaan) {
+                  keadaan = k
+                  teksRingkas.visibility = if (k == Keadaan.TERSEMBUNYI) View.GONE else View.VISIBLE
+                  gulirPembahasan.visibility = if (k == Keadaan.LENGKAP) View.VISIBLE else View.GONE
+                  if (k == Keadaan.LENGKAP) gulirPembahasan.scrollTo(0, 0)
+                  bilah?.setPadding(dp(16f), if (k == Keadaan.TERSEMBUNYI) dp(2f) else dp(10f), dp(16f), dp(6f))
+                  bilah?.alpha = if (k == Keadaan.TERSEMBUNYI) 0.6f else 0.96f
+              }
+
+              // ------------------------------------------------------------ alur koreksi
+
+              private fun mulaiKoreksi() {
+                  if (sibuk) return
+                  val cap = capturer ?: return
+                  val pengaturan = getSharedPreferences("pengaturan", Context.MODE_PRIVATE)
+                  val server = pengaturan.getString("server", "").orEmpty()
+                  val token = pengaturan.getString("token", "").orEmpty()
+                  if (server.isBlank() || token.isBlank()) {
+                      Toast.makeText(this, "Isi alamat server dan token dulu di aplikasi", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  sibuk = true
+
+                  // Sembunyikan overlay supaya tidak ikut terpotret
+                  tombol?.visibility = View.INVISIBLE
+                  bilah?.visibility = View.INVISIBLE
+
+                  utama.postDelayed({
+                      cap.tangkap { bitmap ->
+                          utama.post {
+                              tombol?.visibility = View.VISIBLE
+                              bilah?.visibility = View.VISIBLE
+                              if (bitmap == null) {
+                                  sibuk = false
+                                  tampilkan(Keadaan.RINGKAS, "Gagal mengambil layar, coba lagi", "", Color.parseColor("#455A64"))
+                                  return@post
+                              }
+                              tombol?.text = "…"
+                              tampilkan(Keadaan.RINGKAS, "Sedang mengoreksi…", "", Color.parseColor("#455A64"))
+                              latar.execute { kirim(bitmap, server, token) }
+                          }
+                      }
+                  }, 60)
+              }
+
+              private fun kirim(bitmap: Bitmap, server: String, token: String) {
+                  val base64 = keJpegBase64(bitmap)
+                  bitmap.recycle()
+                  val hasil = KoreksiClient.kirim(server, token, base64)
+                  utama.post {
+                      sibuk = false
+                      tombol?.text = "✓"
+                      tampilkanHasil(hasil)
+                  }
+              }
+
+              private fun keJpegBase64(bitmap: Bitmap): String {
+                  val maksLebar = 1080
+                  val skala = if (bitmap.width > maksLebar) {
+                      Bitmap.createScaledBitmap(bitmap, maksLebar, bitmap.height * maksLebar / bitmap.width, true)
+                  } else bitmap
+                  val keluaran = ByteArrayOutputStream()
+                  skala.compress(Bitmap.CompressFormat.JPEG, 90, keluaran)
+                  if (skala !== bitmap) skala.recycle()
+                  return Base64.encodeToString(keluaran.toByteArray(), Base64.NO_WRAP)
+              }
+
+              private fun tampilkanHasil(h: HasilKoreksi) {
+                  val abu = Color.parseColor("#455A64")
+                  val hijau = Color.parseColor("#2E7D32")
+                  val merah = Color.parseColor("#C62828")
+                  val kuning = Color.parseColor("#B26A00")
+
+                  when (h.status) {
+                      "error" -> tampilkan(Keadaan.LENGKAP, "Koreksi gagal", h.error, abu)
+                      "belum_dijawab" -> tampilkan(Keadaan.RINGKAS, "Jawab dulu ya, baru dikoreksi", "", abu)
+                      "tidak_terbaca" -> tampilkan(
+                          Keadaan.LENGKAP, "Soal tidak terbaca, coba ambil ulang",
+                          h.catatanBaca.ifBlank { "Pastikan satu soal utuh terlihat di layar, lalu ketuk ✓ lagi." }, abu,
+                      )
+                      else -> {
+                          val lama = riwayat.catat(h)
+                          val detail = StringBuilder()
+                          if (h.topik.isNotBlank()) detail.append(h.topik).append("\n\n")
+                          detail.append(h.pembahasan)
+                          val labelKeyakinan = when (h.keyakinan) {
+                              "yakin" -> "Keyakinan: yakin (hasil penyelesaian sepakat)"
+                              "kurang_yakin" -> "Keyakinan: kurang yakin — sebaiknya cek ke guru atau kunci"
+                              "ragu" -> "Keyakinan: ragu — kunci tidak dipastikan"
+                              else -> ""
+                          }
+                          if (labelKeyakinan.isNotBlank()) detail.append("\n\n").append(labelKeyakinan)
+                          if (h.catatanBaca.isNotBlank()) detail.append("\n\nCatatan baca: ").append(h.catatanBaca)
+                          if (lama != null && lama.pertama != h.jawabanSiswa) {
+                              detail.append("\n\nSkor tetap memakai jawaban pertamamu: ${lama.pertama}")
+                          }
+                          val warna = when {
+                              h.jawabanBenar.isBlank() || h.keyakinan == "ragu" -> kuning
+                              h.hasil == "benar" -> hijau
+                              else -> merah
+                          }
+                          tampilkan(Keadaan.RINGKAS, h.ringkas, detail.toString(), warna)
+                      }
+                  }
+              }
+          }
+          EOF_FILE
+          cat > app/src/main/java/com/koreksi/latihan/MainActivity.kt <<'EOF_FILE'
+          package com.koreksi.latihan
+
+          import android.Manifest
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.media.projection.MediaProjectionManager
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+
+              companion object {
+                  private const val MINTA_REKAM = 1
+                  private const val MINTA_NOTIF = 2
+              }
+
+              private lateinit var inputServer: EditText
+              private lateinit var inputToken: EditText
+              private lateinit var statusIzin: TextView
+              private lateinit var teksRekap: TextView
+              private lateinit var riwayat: Riwayat
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  riwayat = Riwayat(this)
+
+                  inputServer = findViewById(R.id.inputServer)
+                  inputToken = findViewById(R.id.inputToken)
+                  statusIzin = findViewById(R.id.statusIzin)
+                  teksRekap = findViewById(R.id.teksRekap)
+
+                  val pengaturan = getSharedPreferences("pengaturan", Context.MODE_PRIVATE)
+                  inputServer.setText(pengaturan.getString("server", ""))
+                  inputToken.setText(pengaturan.getString("token", ""))
+
+                  findViewById<Button>(R.id.tombolIzin).setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                  }
+                  findViewById<Button>(R.id.tombolMulai).setOnClickListener { mulai() }
+                  findViewById<Button>(R.id.tombolHenti).setOnClickListener {
+                      stopService(Intent(this, OverlayService::class.java))
+                      Toast.makeText(this, "Koreksi dihentikan", Toast.LENGTH_SHORT).show()
+                  }
+                  findViewById<Button>(R.id.tombolReset).setOnClickListener {
+                      riwayat.reset()
+                      perbarui()
+                  }
+
+                  if (Build.VERSION.SDK_INT >= 33 &&
+                      checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), MINTA_NOTIF)
+                  }
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  perbarui()
+              }
+
+              private fun perbarui() {
+                  statusIzin.text = if (Settings.canDrawOverlays(this)) {
+                      "✓ Izin tampil di atas aplikasi lain sudah diberikan"
+                  } else {
+                      "✗ Izin tampil di atas aplikasi lain belum diberikan"
+                  }
+                  teksRekap.text = riwayat.rekap()
+              }
+
+              private fun simpan(): Boolean {
+                  val server = inputServer.text.toString().trim()
+                  val token = inputToken.text.toString().trim()
+                  if (!server.startsWith("https://")) {
+                      Toast.makeText(this, "Alamat server harus diawali https://", Toast.LENGTH_LONG).show()
+                      return false
+                  }
+                  if (token.isBlank()) {
+                      Toast.makeText(this, "Token aplikasi belum diisi", Toast.LENGTH_LONG).show()
+                      return false
+                  }
+                  getSharedPreferences("pengaturan", Context.MODE_PRIVATE).edit()
+                      .putString("server", server)
+                      .putString("token", token)
+                      .apply()
+                  return true
+              }
+
+              private fun mulai() {
+                  if (!simpan()) return
+                  if (!Settings.canDrawOverlays(this)) {
+                      Toast.makeText(this, "Berikan izin tampil di atas aplikasi lain dulu", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  if (OverlayService.berjalan) {
+                      Toast.makeText(this, "Koreksi sudah berjalan. Buka soal latihanmu.", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                  @Suppress("DEPRECATION")
+                  startActivityForResult(mpm.createScreenCaptureIntent(), MINTA_REKAM)
+              }
+
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  @Suppress("DEPRECATION")
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode != MINTA_REKAM) return
+                  if (resultCode != RESULT_OK || data == null) {
+                      Toast.makeText(this, "Izin tangkapan layar ditolak", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  val layanan = Intent(this, OverlayService::class.java)
+                      .putExtra(OverlayService.EXTRA_KODE, resultCode)
+                      .putExtra(OverlayService.EXTRA_DATA, data)
+                  startForegroundService(layanan)
+                  Toast.makeText(this, "Koreksi aktif. Buka soal latihanmu, jawab, lalu ketuk ✓.", Toast.LENGTH_LONG).show()
+                  moveTaskToBack(true)
+              }
+          }
+          EOF_FILE
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Siapkan APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk KoreksiLatihan.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KoreksiLatihan-apk
+          path: KoreksiLatihan.apk
+
+      - name: Terbitkan ke Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: terbaru
+          name: APK terbaru
+          body: Unduh KoreksiLatihan.apk lalu pasang di HP.
+          files: KoreksiLatihan.apk
+          make_latest: true
